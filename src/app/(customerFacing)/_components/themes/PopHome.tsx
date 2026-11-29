@@ -18,6 +18,8 @@ const SAMPLE_CLIPS = {
   grill: "https://assets.mixkit.co/videos/2774/2774-720.mp4",
   pizza: "https://assets.mixkit.co/videos/42480/42480-720.mp4",
   cafe: "https://assets.mixkit.co/videos/41858/41858-720.mp4",
+  // Deep fryer (Mixkit 9278 "Cooking french fries in oil"): fried chicken/fish shops.
+  fried: "https://assets.mixkit.co/videos/9278/9278-720.mp4",
 };
 // A sample only when one really fits: wrong footage (a coffee bar on a fried
 // fish shop) hurts more than none. No match = the hero just rotates dishes.
@@ -26,6 +28,7 @@ function sampleClip(text: string): string | null {
   // Whole words only: "Philly Steak" contains "tea" and got the coffee clip.
   if (/\b(coffee|cafe|caf\u00e9|espresso|bakery|tea|teas|desserts?)\b/i.test(text)) return SAMPLE_CLIPS.cafe;
   if (/\b(grill|grilled|bbq|barbecue|burgers?|smash|kebabs?|kabobs?|shawarma|steakhouse)\b/i.test(text)) return SAMPLE_CLIPS.grill;
+  if (/\b(fried|fry|fish|chicken|wings?|shrimp|seafood|catfish|tenders)\b/i.test(text)) return SAMPLE_CLIPS.fried;
   return null;
 }
 
