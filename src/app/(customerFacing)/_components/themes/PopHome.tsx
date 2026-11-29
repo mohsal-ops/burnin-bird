@@ -23,6 +23,12 @@ const SAMPLE_CLIPS = {
 };
 // A sample only when one really fits: wrong footage (a coffee bar on a fried
 // fish shop) hurts more than none. No match = the hero just rotates dishes.
+// Cut-out dishes (transparent PNG/WebP) float on the plate; real photos with a
+// background (DoorDash/IG JPGs) are zoomed to fill the circle instead of
+// showing as a small rectangle inside it.
+function plateFit(src: string | null | undefined): string {
+  return /\.(png|webp|avif)(\?|&|$)/i.test(decodeURIComponent(src ?? "")) ? "object-contain mix-blend-multiply" : "object-cover scale-[1.08]";
+}
 function sampleClip(text: string): string | null {
   if (/pizz/i.test(text)) return SAMPLE_CLIPS.pizza;
   // Whole words only: "Philly Steak" contains "tea" and got the coffee clip.
@@ -289,7 +295,7 @@ export function PopHome({
                     {isVideo && videoSrc ? (
                       <PlateVideo src={videoSrc} videoRef={peekRef} sample={isSample} onOpen={openStory} />
                     ) : heroSrc ? (
-                      <Image src={heroSrc} alt={hero?.name ?? c.name} fill priority={slot === 0} sizes="(max-width:768px) 80vw, 460px" className="object-contain mix-blend-multiply" />
+                      <Image src={heroSrc} alt={hero?.name ?? c.name} fill priority={slot === 0} sizes="(max-width:768px) 80vw, 460px" className={plateFit(heroSrc)} />
                     ) : null}
                   </motion.div>
                 </AnimatePresence>
@@ -449,7 +455,7 @@ export function PopHome({
                     >
                       <div className="absolute inset-0 overflow-hidden rounded-full bg-white shadow-[var(--pop-plate-shadow)] transition-transform duration-500 group-hover:scale-[1.04]">
                         <div className={`absolute inset-[3%] transition-[scale] duration-700 ${big ? "scale-[1.12] group-hover:scale-[1.2]" : "-translate-y-[6%] scale-[1.25] group-hover:scale-[1.35]"}`}>
-                          <Image src={p.image!} alt={p.name} fill sizes={big ? "(max-width:768px) 80vw, 480px" : "(max-width:768px) 50vw, 300px"} className="object-contain mix-blend-multiply" />
+                          <Image src={p.image!} alt={p.name} fill sizes={big ? "(max-width:768px) 80vw, 480px" : "(max-width:768px) 50vw, 300px"} className={plateFit(p.image)} />
                         </div>
                       </div>
                     </div>
