@@ -746,3 +746,13 @@ html.sv-app [data-slot="sheet-content"]::before {
   content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; margin: 8px auto 0;
   background: hsl(var(--foreground) / .18);
 }
+
+/* Shown inside Starvega's prospect-page phone (EmbedMode): hide the scrollbar
+   and let the self-scroll move instantly frame by frame. */
+html[data-embed] {
+  scrollbar-width: none;
+  scroll-behavior: auto !important;
+}
+html[data-embed]::-webkit-scrollbar {
+  display: none;
+}

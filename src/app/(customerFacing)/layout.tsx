@@ -14,6 +14,7 @@ import { getLogoUrl } from "@/lib/siteSettings";
 import { getLoyaltySettings, loyaltyIncentive } from "@/lib/loyalty";
 import LoadingScreen from "@/components/LoadingScreen";
 import TrialPopup from "./_components/TrialPopup";
+import EmbedMode, { NotWhenFramed } from "./_components/EmbedMode";
 import DashboardBubble from "./_components/DashboardBubble";
 import LoyaltyPopup from "@/components/LoyaltyPopup";
 import BagCardWelcome from "./_components/BagCardWelcome";
@@ -54,16 +55,20 @@ export default async function Customerlayout({
       {pwaOn && <AppModeBoot name={SITE_CONFIG.name} logoUrl="/logo.png" />}
       {pwaOn && <PwaBoot name={SITE_CONFIG.name} iconV={await getIconVersion()} />}
       {pwaOn && <AppShell logoUrl="/logo.png" />}
-      <TrialPopup />
-      <BagCardWelcome name={SITE_CONFIG.name} />
-      <DashboardBubble />
-      <LoyaltyPopup
-        loyaltyEnabled={loyalty.enabled}
-        popupEnabled={loyalty.popupEnabled}
-        consentText={loyalty.consentText}
-        incentive={loyaltyIncentive()}
-        name={SITE_CONFIG.name}
-      />
+      {/* Inside Starvega's prospect-page phone: no popups, self-scrolling demo. */}
+      <EmbedMode />
+      <NotWhenFramed>
+        <TrialPopup />
+        <BagCardWelcome name={SITE_CONFIG.name} />
+        <DashboardBubble />
+        <LoyaltyPopup
+          loyaltyEnabled={loyalty.enabled}
+          popupEnabled={loyalty.popupEnabled}
+          consentText={loyalty.consentText}
+          incentive={loyaltyIncentive()}
+          name={SITE_CONFIG.name}
+        />
+      </NotWhenFramed>
       {/* `theme-surface` scopes every per-theme signature treatment
           (theme-components.css) to the PUBLIC site only — the admin dashboard
           has its own layout without this class, so it never picks them up. */}
