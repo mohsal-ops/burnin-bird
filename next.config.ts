@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const securityHeaders = [
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  // Public pages may be shown inside Starvega's own prospect page (starvega.site/a/...),
+  // nowhere else. The admin keeps the strict same-origin rule below.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://starvega.site https://www.starvega.site http://localhost:3000" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // HTTPS only, also on the client's custom domain (Vercel adds this only on *.vercel.app)
@@ -50,6 +52,13 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
       },
     ];
   },
