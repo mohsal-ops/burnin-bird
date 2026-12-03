@@ -77,7 +77,26 @@ export default function EmbedMode() {
     const evs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     evs.forEach((ev) => window.addEventListener(ev, userStop, { passive: true }));
     window.parent.postMessage({ type: "sv-embed-ready" }, "*");
+
+    // Tell the prospect page what they tap and which pages they open, so the
+    // owner sees it in the panel (only button/link text and paths, nothing typed).
+    const onTap = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>("a,button,[role=button]");
+      if (!el) return;
+      const label = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80);
+      if (label) window.parent.postMessage({ type: "sv-click", label }, "*");
+    };
+    document.addEventListener("click", onTap, true);
+    let lastPath = location.pathname;
+    const nav = setInterval(() => {
+      if (location.pathname !== lastPath) {
+        lastPath = location.pathname;
+        window.parent.postMessage({ type: "sv-nav", path: lastPath }, "*");
+      }
+    }, 700);
     return () => {
+      document.removeEventListener("click", onTap, true);
+      clearInterval(nav);
       cancelAnimationFrame(raf);
       window.removeEventListener("message", onMsg);
       evs.forEach((ev) => window.removeEventListener(ev, userStop));
