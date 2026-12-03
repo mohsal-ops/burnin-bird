@@ -81,7 +81,7 @@ export default function TrialPopup() {
 
           <div className="mt-4 rounded-2xl bg-muted/60 p-3 text-sm leading-relaxed">
             <p className="font-semibold text-foreground">
-              Founding partner: $0 setup, {formatUsd(o.founding.monthly)}/month, month to month.
+              Founding partner: $0 setup{o.founding.freeMonths > 0 ? `, first ${o.founding.freeMonths === 1 ? "month" : `${o.founding.freeMonths} months`} free` : ""}, then {formatUsd(o.founding.monthly)}/month for life.
             </p>
             <p className="mt-1 text-muted-foreground">
               For my first {o.founding.spots} restaurants, in return for a short video review. {o.guarantee.orders} direct orders in your first{" "}
