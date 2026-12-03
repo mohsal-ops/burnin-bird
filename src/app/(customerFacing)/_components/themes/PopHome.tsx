@@ -570,7 +570,27 @@ export function PopHome({
           </div>
         </Pop>
       </section>
+
+      {/* 9 · Brand band (optional): the restaurant's own wordmark on the exact
+          background colour it was designed on, so a wide logo that doesn't fit
+          the header still gets shown big. siteConfig.brandBand = { image, bg?, alt? } */}
+      <BrandBand />
     </div>
+  );
+}
+
+function BrandBand() {
+  const band = cfg<{ image?: string; bg?: string; alt?: string }>("brandBand");
+  if (!band?.image) return null;
+  const bg = band.bg || "#0e0e0e";
+  return (
+    <section className="mx-auto mt-6 max-w-6xl px-4">
+      <Pop className="relative overflow-hidden rounded-[40px] px-6 py-10 md:px-14 md:py-16" style={{ background: bg }}>
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-24 mx-auto h-56 w-3/4 rounded-full opacity-25 blur-3xl" style={{ background: BRAND }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={band.image} alt={band.alt || `${SITE_CONFIG.name}`} loading="lazy" className="relative mx-auto block h-auto w-full max-w-[640px]" />
+      </Pop>
+    </section>
   );
 }
 
