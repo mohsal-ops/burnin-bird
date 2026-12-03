@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { SITE_CONFIG } from "@/lib/siteConfig";
 import LogoDriftBackground from "@/app/(customerFacing)/_components/LogoDriftBackground";
 import LoyaltySignupForm from "@/app/(customerFacing)/rewards/_components/LoyaltySignupForm";
 
@@ -144,7 +145,7 @@ export default function LoyaltyPopup({
             layout
             role="dialog"
             aria-modal="true"
-            aria-label="Southern Jerks Rewards"
+            aria-label={`${SITE_CONFIG.name} Rewards`}
             className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl bg-background shadow-2xl ring-1 ring-black/10"
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 60, scale: 0.96 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
