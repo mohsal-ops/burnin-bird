@@ -134,7 +134,11 @@ export function PopHome({
   const [hold, setHold] = useState(false); // paused while hovered
   // Optional kitchen video = the plate's last turn (tap -> full screen).
   const ownVideo = content.images.pop_video || null;
-  const videoSrc = ownVideo ?? (getOutreach().enabled ? sampleClip(`${c.name} ${(c.cuisines ?? []).join(" ")} ${cfg("primaryDish") ?? ""}`) : null);
+  // Inside Starvega's prospect-page phone the "yours goes here" sample would
+  // look unfinished, so it only shows on the site itself.
+  const [framed, setFramed] = useState(false);
+  useEffect(() => setFramed(window.self !== window.top), []);
+  const videoSrc = ownVideo ?? (getOutreach().enabled && !framed ? sampleClip(`${c.name} ${(c.cuisines ?? []).join(" ")} ${cfg("primaryDish") ?? ""}`) : null);
   const isSample = !ownVideo && !!videoSrc;
   const turns = spin.length + (videoSrc ? 1 : 0);
   const isVideo = !!videoSrc && slot === spin.length;
