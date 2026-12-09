@@ -24,6 +24,24 @@ function bad(status: number) {
   return new Response(null, { status, headers: { "Cache-Control": "public, max-age=60" } });
 }
 
+// The original can't be fetched (e.g. its storage is down): serve a copy we already
+// made at another width instead of a blank photo. Closest bigger size first, then
+// smaller ones. Short cache, so the right size comes back once the original does.
+async function otherSize(src: string, w: number): Promise<Response | null> {
+  if (!r2Enabled()) return null;
+  const hash = crypto.createHash("sha1").update(src).digest("hex");
+  const order = [...IMG_WIDTHS.filter((x) => x > w), ...IMG_WIDTHS.filter((x) => x < w).reverse()];
+  for (const x of order) {
+    try {
+      const hit = await fetch(r2PublicUrl(`_v/q72/${hash}/${x}.webp`), { signal: AbortSignal.timeout(5000) });
+      if (hit.ok) return new Response(hit.body, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600, s-maxage=3600" } });
+    } catch {
+      /* try the next size */
+    }
+  }
+  return null;
+}
+
 export async function GET(req: NextRequest) {
   const src = req.nextUrl.searchParams.get("u") || "";
   const w = Number(req.nextUrl.searchParams.get("w"));
@@ -47,12 +65,12 @@ export async function GET(req: NextRequest) {
   let input: Buffer;
   try {
     const r = await fetch(src, { signal: AbortSignal.timeout(20000), redirect: "error" });
-    if (!r.ok) return bad(404);
+    if (!r.ok) return (await otherSize(src, w)) ?? bad(404);
     if (Number(r.headers.get("content-length") || 0) > MAX_SOURCE) return bad(413);
     input = Buffer.from(await r.arrayBuffer());
     if (input.length > MAX_SOURCE) return bad(413);
   } catch {
-    return bad(502);
+    return (await otherSize(src, w)) ?? bad(502);
   }
 
   let out: Buffer;
