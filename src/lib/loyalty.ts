@@ -37,12 +37,8 @@ export type LoyaltySettings = {
   referralDaysAfterJoin: number;
 };
 
-// Suggested wording for the two follow-up texts. Shown pre-filled in the admin;
-// nothing sends until someone saves a message and switches it on.
-export const DEFAULT_REMINDER_MESSAGE =
-  "Hi {firstName}, your welcome reward is still waiting, but not for long. Order straight from us before it runs out:";
-export const DEFAULT_REFERRAL_MESSAGE =
-  "Hi {firstName}, bring a friend! Send them your link: {referralLink} They join our club and get the welcome reward too.";
+// Suggested wording for the follow-up texts lives in loyaltyDefaults.ts (client-safe).
+export { DEFAULT_REMINDER_MESSAGE, DEFAULT_REFERRAL_MESSAGE } from "@/lib/loyaltyDefaults";
 
 export async function getLoyaltySettings(): Promise<LoyaltySettings> {
   const [enabled, popupEnabled, bEnabled, bMsg, bDays] = await Promise.all([

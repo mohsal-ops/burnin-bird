@@ -29,7 +29,8 @@ import {
 } from "lucide-react";
 import { StatusPill, type PosTone } from "../../_components/pos";
 import { sendBlast, sendEmailBlast, setLoyaltyEnabled, setLoyaltyPopupEnabled, saveBirthday, saveFollowup } from "../_actions/loyaltyActions";
-import { DEFAULT_REMINDER_MESSAGE, DEFAULT_REFERRAL_MESSAGE, type LoyaltySettings } from "@/lib/loyalty";
+import type { LoyaltySettings } from "@/lib/loyalty";
+import { DEFAULT_REMINDER_MESSAGE, DEFAULT_REFERRAL_MESSAGE } from "@/lib/loyaltyDefaults";
 
 // Kept as a plain string here (NOT imported from @/lib/loyalty) so this client
 // component never pulls the server-only DB module into the browser bundle.
