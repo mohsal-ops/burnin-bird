@@ -294,6 +294,12 @@ model LoyaltyContact {
   consentIp          String?
   unsubscribedAt     DateTime?
   createdAt          DateTime  @default(now())
+  // Follow-up texts (2026-12-13): a "your reward runs out soon" reminder N days
+  // after joining, and a bring-a-friend text with this member's own link.
+  referralCode       String?   @unique
+  referredById       String?   // the member whose link this contact joined from
+  reminderSentAt     DateTime?
+  referralSentAt     DateTime?
 
   @@unique([projectId, phone])
   @@unique([projectId, email])

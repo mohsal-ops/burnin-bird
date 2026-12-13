@@ -73,6 +73,8 @@ export default function LoyaltySignupForm({
           smsConsent: phoneValid && smsConsent,
           emailConsent: emailValid && emailConsent,
           consentTextVersion: consentText,
+          // bring-a-friend link: /rewards?ref=CODE credits the member who shared it
+          ref: new URLSearchParams(window.location.search).get("ref") || undefined,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {

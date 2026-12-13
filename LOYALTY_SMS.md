@@ -39,3 +39,9 @@ Each call finds subscribed contacts whose birthday is exactly `loyalty_days_ahea
 path (marketing type, quiet-hours, opt-out, logs a `birthday_auto` campaign), and
 returns `{ sent }`. It no-ops if the owner hasn't enabled birthdays or saved a
 message. Never sends on the birthday itself.
+
+## Follow-up texts (2026-12-13)
+The same daily call (`/api/loyalty/birthday-run`) also sends, each behind its own switch in /admin/loyalty:
+- **Reward reminder**: N days after joining (default 7, setting `loyalty_reminder_days`), skipped if the member already ordered since joining (matched by email). Site link + 10% code appended.
+- **Bring a friend**: N days after joining (default 21, `loyalty_referral_days`), with the member's own `/rewards?ref=CODE` link (`{referralLink}`). Friends who join from it get `referredById`; the admin shows the count.
+Each is sent once per member (`reminderSentAt` / `referralSentAt`, set only for texts that actually went out). A 3-day catch-up window covers a missed run. Same rules as every send: SMS-subscribed only, 8am-9:30pm, STOP line.

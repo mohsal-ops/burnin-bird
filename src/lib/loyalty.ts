@@ -29,7 +29,20 @@ export type LoyaltySettings = {
   birthdayEnabled: boolean;
   birthdayMessage: string;
   birthdayDaysAhead: number;
+  reminderEnabled: boolean;
+  reminderMessage: string;
+  reminderDaysAfterJoin: number;
+  referralEnabled: boolean;
+  referralMessage: string;
+  referralDaysAfterJoin: number;
 };
+
+// Suggested wording for the two follow-up texts. Shown pre-filled in the admin;
+// nothing sends until someone saves a message and switches it on.
+export const DEFAULT_REMINDER_MESSAGE =
+  "Hi {firstName}, your welcome reward is still waiting, but not for long. Order straight from us before it runs out:";
+export const DEFAULT_REFERRAL_MESSAGE =
+  "Hi {firstName}, bring a friend! Send them your link: {referralLink} They join our club and get the welcome reward too.";
 
 export async function getLoyaltySettings(): Promise<LoyaltySettings> {
   const [enabled, popupEnabled, bEnabled, bMsg, bDays] = await Promise.all([
@@ -41,6 +54,14 @@ export async function getLoyaltySettings(): Promise<LoyaltySettings> {
     getSetting("loyalty_birthday_message", ""),
     getSetting("loyalty_days_ahead", "7"),
   ]);
+  const [rEnabled, rMsg, rDays, fEnabled, fMsg, fDays] = await Promise.all([
+    getSetting("loyalty_reminder_enabled", "false"),
+    getSetting("loyalty_reminder_message", ""),
+    getSetting("loyalty_reminder_days", "7"),
+    getSetting("loyalty_referral_enabled", "false"),
+    getSetting("loyalty_referral_message", ""),
+    getSetting("loyalty_referral_days", "21"),
+  ]);
   return {
     enabled: enabled === "true",
     popupEnabled: popupEnabled !== "false",
@@ -48,6 +69,12 @@ export async function getLoyaltySettings(): Promise<LoyaltySettings> {
     birthdayEnabled: bEnabled === "true",
     birthdayMessage: bMsg,
     birthdayDaysAhead: Number(bDays) || 7,
+    reminderEnabled: rEnabled === "true",
+    reminderMessage: rMsg,
+    reminderDaysAfterJoin: Number(rDays) || 7,
+    referralEnabled: fEnabled === "true",
+    referralMessage: fMsg,
+    referralDaysAfterJoin: Number(fDays) || 21,
   };
 }
 

@@ -56,6 +56,7 @@ export default async function LoyaltyPage() {
     ? `${SITE_CONFIG.siteUrl.replace(/\/$/, "")}/?ref=bag&code=${encodeURIComponent(card.redemptionCode)}`
     : null;
   const cardQr = cardLink ? await QRCode.toDataURL(cardLink, { width: 400, margin: 1 }) : null;
+  const referredCount = await db.loyaltyContact.count({ where: { projectId: LOYALTY_PROJECT_ID, referredById: { not: null } } });
   const reviewSetting = await db.siteSetting.findUnique({ where: { key: "google_review_url" } });
 
   // New subscribers per day for the last 14 days (simple growth view).
@@ -106,6 +107,7 @@ export default async function LoyaltyPage() {
           subscribers={subscribers}
           qrDataUrl={qrDataUrl}
           rewardsUrl={rewardsUrl}
+          referredCount={referredCount}
           campaigns={sentCampaigns.map((c) => ({
             id: c.id,
             channel: c.channel,

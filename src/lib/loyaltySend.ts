@@ -18,7 +18,9 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-type LoyaltyContactRow = { phone: string | null; firstName: string | null };
+type LoyaltyContactRow = { phone: string | null; firstName: string | null; referralLink?: string };
+
+export type LoyaltySendType = "manual_blast" | "birthday_auto" | "reminder_auto" | "referral_auto";
 
 function toE164(phone: string): string {
   const p = phone.replace(/[^\d+]/g, "");
@@ -30,7 +32,9 @@ function toE164(phone: string): string {
 }
 
 function personalize(body: string, c: LoyaltyContactRow): string {
-  return body.replace(/\{firstName\}/gi, c.firstName || "there");
+  return body
+    .replace(/\{firstName\}/gi, c.firstName || "there")
+    .replace(/\{referralLink\}/gi, c.referralLink || "");
 }
 
 /**
@@ -41,9 +45,9 @@ function personalize(body: string, c: LoyaltyContactRow): string {
  */
 export async function sendToSubscribed(
   message: string,
-  type: "manual_blast" | "birthday_auto",
+  type: LoyaltySendType,
   recipients?: LoyaltyContactRow[],
-): Promise<{ sent: number; queued?: boolean; error?: string }> {
+): Promise<{ sent: number; sentPhones?: string[]; queued?: boolean; error?: string }> {
   if (!message.trim()) return { sent: 0, error: "Message is empty." };
   if (!withinQuietHours()) {
     // TCPA: never send promotional SMS outside 8am–9:30pm local. Owner is told to
@@ -63,11 +67,13 @@ export async function sendToSubscribed(
   const discountPercent = DEFAULT_DISCOUNT_PERCENT;
   const body = withOptOut(`${message.trim()}\n${offerLine(code, discountPercent)}`);
   let sent = 0;
+  const sentPhones: string[] = [];
   for (const c of contacts) {
     if (!c.phone) continue; // email-only contacts have no number to text
     try {
       await sendSms({ to: toE164(c.phone), content: personalize(body, c), type: "marketing" });
       sent++;
+      sentPhones.push(c.phone);
     } catch (e) {
       console.error("loyalty sms failed for", c.phone, (e as Error).message);
     }
@@ -84,7 +90,7 @@ export async function sendToSubscribed(
       costCents: sendCostCents("sms", sent),
     },
   });
-  return { sent };
+  return { sent, sentPhones };
 }
 
 /**

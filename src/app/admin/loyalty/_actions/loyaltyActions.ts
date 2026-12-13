@@ -67,6 +67,25 @@ export async function saveBirthday(input: { enabled: boolean; message: string })
 }
 
 /**
+ * Save one of the two follow-up texts (reward reminder / bring-a-friend). Same
+ * rule as birthdays: it only switches on with a saved, non-empty message.
+ */
+export async function saveFollowup(input: { kind: "reminder" | "referral"; enabled: boolean; message: string }) {
+  await assertWritable();
+  const kind = input.kind === "referral" ? "referral" : "reminder";
+  const message = input.message.trim().slice(0, 480);
+  const enabled = input.enabled && message.length > 0;
+  for (const [key, value] of [
+    [`loyalty_${kind}_message`, message],
+    [`loyalty_${kind}_enabled`, enabled ? "true" : "false"],
+  ] as const) {
+    await db.siteSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
+  }
+  revalidatePath("/admin/loyalty");
+  return { ok: true, enabled };
+}
+
+/**
  * Bag card (offer v3): set the standing code printed on delivery/takeout bag
  * cards, e.g. DIRECT for 10% off. It never expires while it's on. Codes must be
  * 3-16 letters/numbers and not clash with another campaign's code.

@@ -11,6 +11,7 @@ import {
   wrapMarketingEmail,
   LOYALTY_PROJECT_ID,
 } from "@/lib/loyalty";
+import { newReferralCode } from "@/lib/loyaltyFollowups";
 
 // POST /api/loyalty/subscribe
 //   { phone?, email?, firstName?, birthday?, smsConsent?, emailConsent?, consentTextVersion? }
@@ -73,6 +74,8 @@ export async function POST(req: NextRequest) {
       ? b.consentTextVersion.trim()
       : loyaltyConsentText();
   const consentIp = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
+  // Joined from a member's bring-a-friend link (/rewards?ref=CODE)?
+  const refRaw = typeof b.ref === "string" ? b.ref.trim().toUpperCase().slice(0, 16) : "";
 
   let contactId: string;
   let wasSmsSubscribed = false;
@@ -110,9 +113,14 @@ export async function POST(req: NextRequest) {
       });
       contactId = updated.id;
     } else {
+      const referrer = refRaw
+        ? await db.loyaltyContact.findFirst({ where: { projectId: LOYALTY_PROJECT_ID, referralCode: refRaw }, select: { id: true } })
+        : null;
       const created = await db.loyaltyContact.create({
         data: {
           projectId: LOYALTY_PROJECT_ID,
+          referralCode: newReferralCode(),
+          referredById: referrer?.id ?? null,
           phone: phoneValid ? phone : null,
           email: emailValid ? email : null,
           firstName,

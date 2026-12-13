@@ -24,10 +24,12 @@ import {
   BellRing,
   UserCheck,
   UserX,
+  Hourglass,
+  HeartHandshake,
 } from "lucide-react";
 import { StatusPill, type PosTone } from "../../_components/pos";
-import { sendBlast, sendEmailBlast, setLoyaltyEnabled, setLoyaltyPopupEnabled, saveBirthday } from "../_actions/loyaltyActions";
-import type { LoyaltySettings } from "@/lib/loyalty";
+import { sendBlast, sendEmailBlast, setLoyaltyEnabled, setLoyaltyPopupEnabled, saveBirthday, saveFollowup } from "../_actions/loyaltyActions";
+import { DEFAULT_REMINDER_MESSAGE, DEFAULT_REFERRAL_MESSAGE, type LoyaltySettings } from "@/lib/loyalty";
 
 // Kept as a plain string here (NOT imported from @/lib/loyalty) so this client
 // component never pulls the server-only DB module into the browser bundle.
@@ -97,6 +99,7 @@ export function LoyaltyDashboard({
   campaigns,
   qrDataUrl,
   rewardsUrl,
+  referredCount,
 }: {
   settings: LoyaltySettings;
   smsSubscribed: number;
@@ -107,6 +110,7 @@ export function LoyaltyDashboard({
   campaigns: Campaign[];
   qrDataUrl: string;
   rewardsUrl: string;
+  referredCount?: number;
 }) {
   const [enabled, setEnabled] = useState(settings.enabled);
   const [popup, setPopup] = useState(settings.popupEnabled);
@@ -118,6 +122,12 @@ export function LoyaltyDashboard({
   const [bEnabled, setBEnabled] = useState(settings.birthdayEnabled);
   const [bMsg, setBMsg] = useState(settings.birthdayMessage);
   const [bResult, setBResult] = useState("");
+  const [rEnabled, setREnabled] = useState(settings.reminderEnabled);
+  const [rMsg, setRMsg] = useState(settings.reminderMessage || DEFAULT_REMINDER_MESSAGE);
+  const [rResult, setRResult] = useState("");
+  const [fEnabled, setFEnabled] = useState(settings.referralEnabled);
+  const [fMsg, setFMsg] = useState(settings.referralMessage || DEFAULT_REFERRAL_MESSAGE);
+  const [fResult, setFResult] = useState("");
   const [pending, start] = useTransition();
 
   const maxGrowth = Math.max(1, ...growth.map((g) => g.count));
@@ -157,6 +167,14 @@ export function LoyaltyDashboard({
       const r = await saveBirthday({ enabled: bEnabled, message: bMsg });
       setBEnabled(r.enabled);
       setBResult(r.enabled ? "Birthday automation on." : "Saved (off - add a message to enable).");
+    });
+
+  const doSaveFollowup = (kind: "reminder" | "referral") =>
+    start(async () => {
+      const r = await saveFollowup({ kind, enabled: kind === "reminder" ? rEnabled : fEnabled, message: kind === "reminder" ? rMsg : fMsg });
+      const text = r.enabled ? "On. Sends automatically." : "Saved (off).";
+      if (kind === "reminder") { setREnabled(r.enabled); setRResult(text); }
+      else { setFEnabled(r.enabled); setFResult(text); }
     });
 
   return (
@@ -313,6 +331,40 @@ export function LoyaltyDashboard({
           <div className="mt-4 flex items-center gap-3">
             <Button variant="mainButton" size="md" disabled={pending} onClick={doSaveBirthday}>Save birthday settings</Button>
             {bResult && <span className="text-sm text-stone-500">{bResult}</span>}
+          </div>
+        </div>
+
+        {/* Reward reminder */}
+        <div className={CARD}>
+          <div className="flex items-start justify-between gap-4">
+            <SectionHeader
+              icon={<Hourglass size={18} />}
+              title="Reward reminder (automatic)"
+              desc={`Sent ${settings.reminderDaysAfterJoin} days after someone joins, only if they haven't ordered since. Your site link and a 10% code are added.`}
+            />
+            <Switch checked={rEnabled} onCheckedChange={setREnabled} aria-label="Turn on reward reminder" className={`mt-1 ${SWITCH}`} />
+          </div>
+          <textarea value={rMsg} onChange={(e) => setRMsg(e.target.value)} rows={2} maxLength={480} className={`mt-4 ${INPUT}`} />
+          <div className="mt-4 flex items-center gap-3">
+            <Button variant="mainButton" size="md" disabled={pending} onClick={() => doSaveFollowup("reminder")}>Save reminder</Button>
+            {rResult && <span className="text-sm text-stone-500">{rResult}</span>}
+          </div>
+        </div>
+
+        {/* Bring a friend */}
+        <div className={CARD}>
+          <div className="flex items-start justify-between gap-4">
+            <SectionHeader
+              icon={<HeartHandshake size={18} />}
+              title="Bring a friend (automatic)"
+              desc={`Sent ${settings.referralDaysAfterJoin} days after someone joins, with their own link ({referralLink}). ${referredCount ?? 0} joined from a friend so far.`}
+            />
+            <Switch checked={fEnabled} onCheckedChange={setFEnabled} aria-label="Turn on bring-a-friend text" className={`mt-1 ${SWITCH}`} />
+          </div>
+          <textarea value={fMsg} onChange={(e) => setFMsg(e.target.value)} rows={2} maxLength={480} className={`mt-4 ${INPUT}`} />
+          <div className="mt-4 flex items-center gap-3">
+            <Button variant="mainButton" size="md" disabled={pending} onClick={() => doSaveFollowup("referral")}>Save bring-a-friend</Button>
+            {fResult && <span className="text-sm text-stone-500">{fResult}</span>}
           </div>
         </div>
 
