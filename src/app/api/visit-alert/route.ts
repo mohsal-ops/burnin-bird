@@ -48,6 +48,18 @@ export async function POST(req: NextRequest) {
     return res;
   }
 
+  // Skip the agency's own visits (we work from Algeria; prospects never do), so
+  // building/checking a site doesn't flood the inbox. Same rule as the builder's
+  // visit tracker. Override with a comma-separated VISIT_ALERT_SKIP_COUNTRIES.
+  const skipCountries = (process.env.VISIT_ALERT_SKIP_COUNTRIES || "DZ")
+    .split(",")
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+  const country = (req.headers.get("x-vercel-ip-country") || "").toUpperCase();
+  if (country && skipCountries.includes(country)) {
+    return NextResponse.json({ ok: true, skipped: "agency" });
+  }
+
   // Drop known crawlers up front - Meta's link-preview bot, search engines, chat
   // link unfurlers and SEO scanners. Checked BEFORE the rate-limit so a bot crawl
   // can never eat the 30-min-per-IP slot a real visitor right after it would need,
