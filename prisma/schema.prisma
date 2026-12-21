@@ -192,6 +192,7 @@ model SideGroup {
   required  Boolean @default(false)
   maxSelect Int?                 // null = unlimited
   order     Int @default(0)      // owner-controlled display order
+  showWhen  String?              // label of an option in another group of this item; group only shows (and is only required) when that option is picked, e.g. "Choose your drink" under "Combo"
 
   item      Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
   options   SideOption[]

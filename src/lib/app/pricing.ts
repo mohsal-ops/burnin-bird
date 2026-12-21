@@ -12,6 +12,7 @@ export interface PriceItem {
     title: string;
     required: boolean;
     maxSelect: number | null;
+    showWhen?: string | null; // only shown (and required) when an option with this label is picked
     options: { id: string; label: string; priceInCents: number | null }[];
   }[];
 }
@@ -30,7 +31,16 @@ export function priceLine(item: PriceItem | undefined, quantity: number, optionI
   if (!(q >= 1 && q <= 50)) return { error: "Quantity must be between 1 and 50." };
   const wanted = new Set(optionIds);
   const sides: PricedLine["sides"] = [];
+  // A follow-up group ("Choose your drink" under "Combo") counts only when its
+  // trigger option is picked; otherwise it is skipped and its picks dropped.
+  const pickedLabels = new Set(item.sideGroups.flatMap((g) => g.options.filter((o) => wanted.has(o.id)).map((o) => o.label)));
+  const allLabels = new Set(item.sideGroups.flatMap((g) => g.options.map((o) => o.label)));
+  const hidden = (g: PriceItem["sideGroups"][number]) => !!g.showWhen && allLabels.has(g.showWhen) && !pickedLabels.has(g.showWhen);
   for (const g of item.sideGroups) {
+    if (hidden(g)) {
+      for (const o of g.options) wanted.delete(o.id);
+      continue;
+    }
     const picked = g.options.filter((o) => wanted.has(o.id));
     if (g.required && picked.length === 0) return { error: `Please choose: ${g.title} (${item.name}).` };
     if (g.maxSelect && picked.length > g.maxSelect) return { error: `Too many choices for ${g.title}.` };

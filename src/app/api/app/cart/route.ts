@@ -45,6 +45,7 @@ export async function POST(req: Request) {
           title: g.title,
           required: g.required,
           maxSelect: g.maxSelect,
+          showWhen: g.showWhen,
           options: g.options.map((o) => ({ id: o.id, label: o.label, priceInCents: o.priceInCents })),
         })),
       },

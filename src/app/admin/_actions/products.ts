@@ -362,6 +362,7 @@ type ModifierGroupInput = {
   required?: boolean;
   maxSelect?: number | null;
   order?: number;
+  showWhen?: string | null;
   options: {
     label?: string;
     priceInCents?: number | null;
@@ -401,6 +402,7 @@ export async function saveItemModifiers(itemId: string, groups: ModifierGroupInp
           required: group.required ?? false,
           maxSelect: group.maxSelect ?? null,
           order: group.order ?? gi,
+          showWhen: (group.showWhen ?? "").trim() || null,
           options: {
             create: realOptions.map((opt, oi) => ({
               label: (opt.label ?? "").trim(),

@@ -45,6 +45,7 @@ type WGroup = {
   kind: Kind;
   required: boolean;
   maxSelect: string; // "" = unlimited
+  showWhen: string; // "" = always shown; else the label of an option in another group
   options: WOption[];
 };
 
@@ -54,6 +55,7 @@ type InitialGroup = {
   type: string;
   required: boolean;
   maxSelect: number | null;
+  showWhen?: string | null;
   options: {
     id: string;
     label: string;
@@ -73,6 +75,7 @@ function fromInitial(groups: InitialGroup[]): WGroup[] {
     kind: typeToKind(g.type),
     required: g.required,
     maxSelect: g.maxSelect == null ? "" : String(g.maxSelect),
+    showWhen: g.showWhen ?? "",
     options: g.options.length
       ? g.options.map((o) => ({
           key: nextKey(),
@@ -100,7 +103,7 @@ export default function ModifierGroupsManager({
   const addGroup = () =>
     setGroups((p) => [
       ...p,
-      { key: nextKey(), title: "", kind: "extras", required: false, maxSelect: "", options: [blankOption()] },
+      { key: nextKey(), title: "", kind: "extras", required: false, maxSelect: "", showWhen: "", options: [blankOption()] },
     ]);
   const removeGroup = (gi: number) => setGroups((p) => p.filter((_, i) => i !== gi));
   const moveGroup = (gi: number, dir: -1 | 1) =>
@@ -158,6 +161,7 @@ export default function ModifierGroupsManager({
       required: g.required,
       maxSelect: g.maxSelect.trim() === "" ? null : Math.max(1, parseInt(g.maxSelect, 10) || 1),
       order: gi,
+      showWhen: g.showWhen || null,
       options: g.options
         .filter((o) => o.label.trim())
         .map((o, oi) => {
@@ -269,6 +273,32 @@ export default function ModifierGroupsManager({
                 />
                 <span className="text-xs text-stone-400">blank = no limit</span>
               </label>
+              {(() => {
+                // Follow-up group: only shows once a chosen option in another group is picked
+                // (e.g. "Choose your drink" only after "Combo").
+                const triggers = groups
+                  .filter((_, i) => i !== gi)
+                  .flatMap((o) => o.options.map((x) => x.label.trim()).filter(Boolean));
+                if (!triggers.length && !g.showWhen) return null;
+                return (
+                  <label className="flex items-center gap-2 text-sm text-stone-700">
+                    Show only after
+                    <Select value={g.showWhen || "__always"} onValueChange={(v) => patchGroup(gi, { showWhen: v === "__always" ? "" : v })}>
+                      <SelectTrigger className="w-[200px] bg-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="admin-shell">
+                        <SelectItem value="__always">Always show</SelectItem>
+                        {[...new Set([...triggers, ...(g.showWhen ? [g.showWhen] : [])])].map((t) => (
+                          <SelectItem key={t} value={t}>
+                            &ldquo;{t}&rdquo; is picked
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                );
+              })()}
             </div>
 
             {/* options */}
