@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimate, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { ArrowRight, ArrowUpRight, ChevronDown, Clock, MapPin, Minimize2, Play, Star, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Clock, MapPin, Maximize2, Minimize2, Play, Star, Volume2, VolumeX } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/siteConfig";
 import { cfg } from "@/lib/configOpt";
 import type { ThemeHomeContent } from "@/lib/themes/homeContent";
@@ -67,6 +67,12 @@ const SPRING = { type: "spring" as const, stiffness: 220, damping: 22 };
 function hourLabel(h: number) {
   const x = Math.floor(h) % 24;
   return `${x % 12 || 12}${x < 12 ? "am" : "pm"}`;
+}
+// "Santa Monica Blvd, Los Angeles": the street without its number/unit + city.
+function placeLine() {
+  const c = SITE_CONFIG as { street?: string; city?: string; name: string };
+  const street = (c.street ?? "").replace(/^\s*\d+[a-z]?\s+/i, "").replace(/\s*(#|suite|ste\.?|unit)\s*\S+$/i, "").trim();
+  return [street, c.city].filter(Boolean).join(", ") || c.name;
 }
 function todayHours(hours: Hours[]) {
   const d = new Date(new Date().toLocaleString("en-US", { timeZone: SITE_CONFIG.timezone }));
@@ -196,6 +202,18 @@ export function PopHome({
       {/* 1 · Hero: one focal point - the best seller on a brand-colour disc.
           Entrance runs in order: disc grows, dish drops onto it, headline
           words rise, buttons, then the price sticker pops. */}
+      {ownVideo ? (
+        <PopStoryHero
+          video={ownVideo}
+          dishes={spin}
+          headline={headline}
+          label={`${todayHours(hours)} · Pickup & delivery`}
+          ctaLabel={c.menuCtaLabel || "Order now"}
+          place={placeLine()}
+          videoRef={peekRef}
+          onExpand={(at) => setStoryAt(at)}
+        />
+      ) : (
       <section ref={heroRef} className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 md:grid-cols-2 md:gap-10">
         <div className="order-2 md:order-1">
           <motion.p
@@ -385,6 +403,8 @@ export function PopHome({
           )}
         </div>
       </section>
+      )}
+      {ownVideo && sub && <p className="mx-auto mt-5 max-w-6xl px-5 text-lg leading-relaxed text-[var(--pop-muted)]">{sub}</p>}
 
       <AnimatePresence>
         {storyAt && videoSrc && (
@@ -709,5 +729,222 @@ function PopStory({ src, at, startAt, sample, name, line, ctaLabel, onClose }: {
         </button>
       </motion.div>
     </motion.div>
+  );
+}
+
+// Story hero (used when the site has its OWN kitchen video): the whole top of
+// the page is one big card that plays like an Instagram story. Their clip plays
+// first (muted, no tap needed), then their top dishes, with story bars on top
+// and the headline + Order button sitting on the footage. Tap the left third to
+// go back, the rest to skip; the expand button opens the clip full screen with
+// sound. Pauses while scrolled out of view; reduce-motion = no zoom drift.
+function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpand, videoRef }: {
+  video: string;
+  dishes: P[];
+  headline: string;
+  label: string;
+  ctaLabel: string;
+  place: string;
+  onExpand: (at: { x: number; y: number }) => void;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+}) {
+  const reduce = useReducedMotion();
+  const items = [{ kind: "video" as const }, ...dishes.map((d) => ({ kind: "dish" as const, d }))];
+  const [i, setI] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [p, setP] = useState(0); // progress of the current turn, 0..1
+  const cardRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(cardRef, { amount: 0.35 });
+  const cur = items[i];
+  const DISH_MS = 4200;
+
+  const go = (n: number) => {
+    setP(0);
+    setI(((n % items.length) + items.length) % items.length);
+  };
+
+  // Video turn: play from the start; advance when it ends (or after 20 s).
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (cur.kind === "video" && inView) {
+      if (v.ended || v.currentTime > (v.duration || 0) - 0.2) v.currentTime = 0;
+      v.play().catch(() => {});
+    } else v.pause();
+  }, [cur.kind, inView, videoRef]);
+  useEffect(() => {
+    if (!inView || items.length < 2) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      if (cur.kind === "video") {
+        const v = videoRef.current;
+        const d = v && isFinite(v.duration) && v.duration > 0 ? Math.min(v.duration, 20) : 14;
+        const t = v ? v.currentTime : 0;
+        setP(Math.min(1, t / d));
+        if (t >= d - 0.05) return go(i + 1);
+      } else {
+        const q = (now - t0) / DISH_MS;
+        setP(Math.min(1, q));
+        if (q >= 1) return go(i + 1);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, inView, items.length]);
+
+  const tap = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    go(e.clientX - r.left < r.width / 3 ? i - 1 : i + 1);
+  };
+  const expand = () => {
+    const r = cardRef.current?.getBoundingClientRect();
+    onExpand(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 });
+  };
+  const words = headline.split(" ");
+
+  return (
+    <section className="mx-auto max-w-6xl px-3 md:px-5">
+      <div
+        ref={cardRef}
+        className="relative h-[min(76svh,600px)] overflow-hidden rounded-[32px] md:h-[min(78vh,640px)] md:rounded-[40px]"
+        style={{ background: BRAND }}
+      >
+        {/* the turns */}
+        <div className="absolute inset-0">
+          <motion.div
+            className="absolute inset-0"
+            initial={false}
+            animate={{ opacity: cur.kind === "video" ? 1 : 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            <video
+              ref={videoRef}
+              src={video}
+              muted={muted}
+              playsInline
+              preload="auto"
+              className="h-full w-full object-cover"
+              style={reduce ? undefined : { transform: `scale(${1.06 - 0.06 * (cur.kind === "video" ? p : 1)})` }}
+            />
+          </motion.div>
+          <AnimatePresence initial={false}>
+            {cur.kind === "dish" && cur.d.image && (
+              <motion.div
+                key={cur.d.id}
+                className="absolute inset-0"
+                initial={{ opacity: 0, scale: reduce ? 1 : 1.08 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
+              >
+                <Image src={cur.d.image} alt={cur.d.name} fill sizes="(max-width:768px) 100vw, 1150px" className="object-cover" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 42%, rgba(0,0,0,.84) 100%)" }} />
+
+        {/* tap zones: left third = back, rest = next */}
+        <div className="absolute inset-0 z-[1] cursor-pointer" onClick={tap} aria-hidden />
+
+        {/* story bars */}
+        <div className="absolute inset-x-4 top-3.5 z-[2] flex gap-1.5 md:inset-x-6 md:top-5">
+          {items.map((_, k) => (
+            <button key={k} type="button" onClick={() => go(k)} aria-label={k === 0 ? "Show our kitchen video" : `Show ${(items[k] as { d: P }).d.name.trim()}`} className="h-3 flex-1 py-[5px]">
+              <span className="block h-[3px] overflow-hidden rounded-full bg-white/35">
+                <span className="block h-full rounded-full bg-white" style={{ width: k < i ? "100%" : k === i ? `${p * 100}%` : "0%" }} />
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* place tag (left) + video controls (right) */}
+        <div className="absolute inset-x-4 top-8 z-[2] flex items-start justify-between md:inset-x-6 md:top-10">
+          <p className="flex max-w-[70%] items-center gap-1.5 text-[13px] font-medium text-white/95 [text-shadow:0_1px_8px_rgba(0,0,0,.45)]">
+            <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span className="truncate">{place}</span>
+          </p>
+          <AnimatePresence>
+            {cur.kind === "video" && (
+              <motion.div className="flex gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <button type="button" onClick={() => setMuted((m) => !m)} aria-label={muted ? "Turn sound on" : "Turn sound off"} className="grid h-10 w-10 place-items-center rounded-full border border-white/35 bg-black/20 text-white backdrop-blur-md transition-colors hover:bg-black/35">
+                  {muted ? <VolumeX className="h-[18px] w-[18px]" strokeWidth={1.75} /> : <Volume2 className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                </button>
+                <button type="button" onClick={expand} aria-label="Watch full screen" className="grid h-10 w-10 place-items-center rounded-full border border-white/35 bg-black/20 text-white backdrop-blur-md transition-colors hover:bg-black/35">
+                  <Maximize2 className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* price sticker on dish turns */}
+        <AnimatePresence>
+          {cur.kind === "dish" && (
+            <motion.span
+              key={cur.d.id}
+              className="absolute right-4 top-24 z-[2] grid h-[76px] w-[76px] place-items-center rounded-full font-display text-lg font-semibold shadow-[0_10px_24px_rgba(0,0,0,.3)] md:right-8 md:top-28 md:h-24 md:w-24 md:text-xl"
+              style={{ background: FIXED_INK, color: "#fff" }}
+              initial={reduce ? false : { scale: 0, rotate: -40 }}
+              animate={{ scale: 1, rotate: 10 }}
+              exit={{ scale: 0, rotate: 40, transition: { duration: 0.2 } }}
+              transition={{ type: "spring", stiffness: 300, damping: 14, delay: 0.3 }}
+            >
+              {usd(cur.d.priceInCents)}
+            </motion.span>
+          )}
+        </AnimatePresence>
+
+        {/* copy on the footage */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] p-5 text-white md:p-10">
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={cur.kind === "video" ? "v" : cur.d.id}
+              className="text-xs font-semibold uppercase tracking-[0.08em]"
+              style={{ color: BRAND }}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.25 }}
+            >
+              {cur.kind === "video" ? label : `★ ${["Best seller", "Fan favourite", "Must try"][i - 1] ?? "Best seller"} · ${cur.d.name.trim()}`}
+            </motion.p>
+          </AnimatePresence>
+          <h1 className="mt-2 max-w-[16ch] font-display text-[clamp(2.1rem,6vw,4.4rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
+            {words.map((w, k) => (
+              <span key={k} className="inline-block overflow-hidden pb-1 align-bottom">
+                <motion.span
+                  className="inline-block"
+                  initial={reduce ? false : { y: "105%" }}
+                  animate={{ y: 0 }}
+                  transition={{ delay: 0.25 + k * 0.07, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
+                >
+                  {w}
+                  {k < words.length - 1 ? "\u00a0" : ""}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+          <div className="pointer-events-auto mt-5 flex items-center gap-2.5 md:gap-3">
+            <Link
+              href="/Menu"
+              className="group inline-flex shrink-0 items-center gap-2 rounded-full py-3 pl-5 pr-3 text-[15px] font-semibold transition-transform active:scale-95 md:gap-2.5 md:py-3.5 md:pl-7 md:pr-3.5 md:text-base"
+              style={{ background: BRAND, color: ON_BRAND }}
+            >
+              {ctaLabel}
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-white/25 transition-transform group-hover:translate-x-0.5 md:h-8 md:w-8">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </Link>
+            <Link href="/Menu" className="shrink-0 rounded-full border border-white/45 px-5 py-3 text-[15px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/10 md:px-6 md:py-3.5 md:text-base">
+              See the menu
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
