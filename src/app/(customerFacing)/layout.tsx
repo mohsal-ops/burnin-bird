@@ -4,6 +4,7 @@ import { SmashNav } from "./_components/themes/SmashNav";
 import { DinerNav } from "./_components/themes/DinerNav";
 import { ElegantNav } from "./_components/themes/ElegantNav";
 import { PopNav } from "./_components/themes/PopNav";
+import { NavAutoHide } from "./_components/NavAutoHide";
 import { getActiveTheme } from "@/lib/themes/active";
 import { Footer } from "./_components/Footer";
 import { Toaster } from "sonner";
@@ -73,7 +74,7 @@ export default async function Customerlayout({
           (theme-components.css) to the PUBLIC site only — the admin dashboard
           has its own layout without this class, so it never picks them up. */}
       <main className="theme-surface flex relative flex-col w-full  pb- ">
-        <div className="sv-web-nav fixed top-0 left-0 right-0 z-50">
+        <NavAutoHide>
           {theme === "smash-bold" ? (
             <SmashNav initialCartId={cartId} logoUrl={logoUrl} />
           ) : theme === "diner-classic" ? (
@@ -85,7 +86,7 @@ export default async function Customerlayout({
           ) : (
             <TopNavBar initialCartId={cartId} logoUrl={logoUrl} />
           )}
-        </div>
+        </NavAutoHide>
         <div id="main-content" className="flex flex-col md:items-center   ">{children}</div>
         <div className="sv-web-footer flex flex-col w-full items-center ">
           <Footer logoUrl={logoUrl} />

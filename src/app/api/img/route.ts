@@ -33,7 +33,7 @@ async function otherSize(src: string, w: number): Promise<Response | null> {
   const order = [...IMG_WIDTHS.filter((x) => x > w), ...IMG_WIDTHS.filter((x) => x < w).reverse()];
   for (const x of order) {
     try {
-      const hit = await fetch(r2PublicUrl(`_v/q72/${hash}/${x}.webp`), { signal: AbortSignal.timeout(5000) });
+      const hit = await fetch(r2PublicUrl(`_v/q85/${hash}/${x}.webp`), { signal: AbortSignal.timeout(5000) });
       if (hit.ok) return new Response(hit.body, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600, s-maxage=3600" } });
     } catch {
       /* try the next size */
@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
   const w = Number(req.nextUrl.searchParams.get("w"));
   if (!ALLOWED.test(src) || !IMG_WIDTHS.includes(w)) return bad(400);
 
-  const key = `_v/q72/${crypto.createHash("sha1").update(src).digest("hex")}/${w}.webp`;
+  const key = `_v/q85/${crypto.createHash("sha1").update(src).digest("hex")}/${w}.webp`;
 
   // 1) Already made? Serve the stored copy.
   if (r2Enabled()) {
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
     out = await sharp(input, { failOn: "none" })
       .rotate() // respect phone EXIF orientation
       .resize({ width: w, withoutEnlargement: true })
-      .webp({ quality: 72, alphaQuality: 80, effort: 4 }) // keeps transparency (cut-out dish photos); ~100 KB at 640 px
+      .webp({ quality: 85, alphaQuality: 90, effort: 4 }) // keeps transparency (cut-out dish photos); ~100 KB at 640 px
       .toBuffer();
   } catch {
     // Not something sharp can read: hand back the original rather than a broken image.

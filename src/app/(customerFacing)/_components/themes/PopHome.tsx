@@ -473,7 +473,7 @@ export function PopHome({
                     <div
                       className={`absolute aspect-square ${
                         big
-                          ? "-bottom-[8%] -right-[8%] w-[min(110cqw,96cqh)]"
+                          ? "-bottom-[20%] left-1/2 w-[min(108cqw,74cqh)] -translate-x-1/2 md:-bottom-[8%] md:-right-[8%] md:left-auto md:w-[min(110cqw,96cqh)] md:translate-x-0"
                           : "bottom-[-24%] left-1/2 w-[min(112cqw,104cqh)] -translate-x-1/2"
                       }`}
                     >
@@ -483,7 +483,7 @@ export function PopHome({
                         </div>
                       </div>
                     </div>
-                    {big && p.description && <p className="relative z-10 mt-3 line-clamp-4 max-w-[46%] text-sm font-medium opacity-85 md:text-base">{p.description}</p>}
+                    {big && p.description && <p className="relative z-10 mt-3 line-clamp-3 max-w-[52%] md:line-clamp-4 md:max-w-[46%] text-sm font-medium opacity-85 md:text-base">{p.description}</p>}
                   </Link>
                 </Pop>
               );
