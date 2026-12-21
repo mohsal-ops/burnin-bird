@@ -34,6 +34,9 @@ const BRAND_DEEP = (SITE_CONFIG as { accentColor?: string }).accentColor || "#b8
 // The "logo" style shows the brand logo itself, bouncing. Each client keeps its
 // own /logo.png (blocklisted from sync); loaderLogo can override it if ever set.
 const LOGO = (SITE_CONFIG as { loaderLogo?: string }).loaderLogo || "/logo.png";
+// A custom loader logo (usually a lettered wordmark) already spells the name,
+// so the name line under it is dropped.
+const LOGO_HAS_NAME = !!(SITE_CONFIG as { loaderLogo?: string }).loaderLogo;
 
 function resolveVariant(override?: Variant): Variant {
   const raw = override ?? (SITE_CONFIG as { loaderStyle?: string }).loaderStyle;
@@ -456,7 +459,7 @@ export default function LoadingScreen({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              width: 120,
+              width: LOGO_HAS_NAME ? 270 : 120,
               height: 112,
               animation: floating && phase !== "assemble" ? "logoBounce 1.5s ease-in-out infinite" : undefined,
               filter: `drop-shadow(0 10px 18px ${BRAND}40)`,
@@ -465,12 +468,12 @@ export default function LoadingScreen({
             <Image
               src={LOGO}
               alt={NAME}
-              width={104}
+              width={LOGO_HAS_NAME ? 260 : 104}
               height={104}
               priority
               className="select-none"
               style={{
-                width: 104,
+                width: LOGO_HAS_NAME ? 260 : 104,
                 height: 104,
                 objectFit: "contain",
                 animation: phase === "assemble" ? "logoIn 0.6s cubic-bezier(0.34,1.56,0.64,1) both" : undefined,
@@ -522,6 +525,7 @@ export default function LoadingScreen({
             style={{
               fontSize: "clamp(1.05rem, 4.4vw, 1.5rem)",
               fontWeight: 800,
+              display: LOGO_HAS_NAME ? "none" : undefined,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
               paddingLeft: "0.14em",
