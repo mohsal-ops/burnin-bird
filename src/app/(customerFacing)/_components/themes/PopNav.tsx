@@ -20,6 +20,7 @@ import { shouldShowCart, useNavCart } from "./useNavCart";
 // squeezes the links onto two lines.
 export function PopNav({ initialCartId, logoUrl }: { initialCartId: string | null; logoUrl?: string }) {
   const pathname = usePathname();
+  const onMenu = /^\/menu(\/|$)/i.test(pathname ?? ""); // already ordering: the Order button would go nowhere
   const { cartId, cartItems } = useNavCart(initialCartId);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -82,6 +83,7 @@ export function PopNav({ initialCartId, logoUrl }: { initialCartId: string | nul
               <CartSideBar cartId={cartId} cartItems={cartItems} />
             </span>
           )}
+          {!onMenu && (
           <Link
             href="/Menu"
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-foreground py-1.5 pl-4 pr-1.5 text-sm font-bold text-background transition-transform active:scale-95 md:gap-2 md:py-2.5 md:pl-5 md:pr-2"
@@ -92,6 +94,7 @@ export function PopNav({ initialCartId, logoUrl }: { initialCartId: string | nul
               <ArrowRight className="h-4 w-4" />
             </span>
           </Link>
+          )}
           <span className="lg:hidden">
             <AppSideBar variant="pop-bento" />
           </span>

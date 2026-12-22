@@ -69,6 +69,7 @@ export function DinerButton({ href, children, className = "", shadow = DINER.bro
 
 export function DinerNav({ initialCartId }: { initialCartId: string | null; logoUrl?: string }) {
   const pathname = usePathname();
+  const onMenu = /^\/menu(\/|$)/i.test(pathname ?? ""); // already ordering: the Order button would go nowhere
   const { cartId, cartItems } = useNavCart(initialCartId);
   const c = SITE_CONFIG;
 
@@ -113,7 +114,7 @@ export function DinerNav({ initialCartId }: { initialCartId: string | null; logo
               <CartSideBar cartId={cartId} cartItems={cartItems} />
             </span>
           )}
-          <span className="hidden md:block">
+          <span className={onMenu ? "hidden" : "hidden md:block"}>
             <DinerButton href="/Menu" shadow={DINER.cream} className="!py-2.5 !text-[0.95rem]">
               {c.menuCtaLabel}
             </DinerButton>

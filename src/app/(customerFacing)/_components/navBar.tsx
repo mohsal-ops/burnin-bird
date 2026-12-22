@@ -67,6 +67,7 @@ export function TopNavBar({
   // console.log("🔁 TopNavBar rendered");
 
   const pathname = usePathname();
+  const onMenu = /^\/menu(\/|$)/i.test(pathname ?? ""); // already ordering: the Order button would go nowhere
   const { cartId, cartItems } = useNavCart(initialCartId);
   const links = SITE_CONFIG.navLinks;
 
@@ -117,11 +118,13 @@ export function TopNavBar({
               );
             })}
           </div>
+          {!onMenu && (
           <Link href="/Menu">
           <Button size="lg" variant="mainButton">
             {SITE_CONFIG.menuCtaLabel}
           </Button>
         </Link>
+          )}
           <AccountButton />
           <ThemeToggle />
           {shouldShowCart(pathname, cartItems.length) && (

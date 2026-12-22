@@ -15,6 +15,7 @@ import { shouldShowCart, useNavCart } from "./useNavCart";
 
 export function SmashNav({ initialCartId }: { initialCartId: string | null; logoUrl?: string }) {
   const pathname = usePathname();
+  const onMenu = /^\/menu(\/|$)/i.test(pathname ?? ""); // already ordering: the Order button would go nowhere
   const { cartId, cartItems } = useNavCart(initialCartId);
   const links = SITE_CONFIG.navLinks;
   const wordmark = (SITE_CONFIG.trademark || SITE_CONFIG.name || "").toUpperCase();
@@ -62,12 +63,12 @@ export function SmashNav({ initialCartId }: { initialCartId: string | null; logo
           <AccountButton />
           <ThemeToggle />
           {showCart && <CartSideBar cartId={cartId} cartItems={cartItems} />}
-          <Link
+          {!onMenu && <Link
             href="/Menu"
             className="cta-primary rounded-full bg-foreground px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-background transition-transform hover:scale-105"
           >
             {SITE_CONFIG.menuCtaLabel}
-          </Link>
+          </Link>}
         </div>
       </div>
     </div>
