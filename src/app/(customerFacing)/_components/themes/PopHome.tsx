@@ -146,6 +146,9 @@ export function PopHome({
   useEffect(() => setFramed(window.self !== window.top), []);
   const videoSrc = ownVideo ?? (getOutreach().enabled && !framed ? sampleClip(`${c.name} ${(c.cuisines ?? []).join(" ")} ${cfg("primaryDish") ?? ""}`) : null);
   const isSample = !ownVideo && !!videoSrc;
+  // The story hero is the standard top of the page: the site's own video first
+  // when there is one, else its dish photos. The plate is only the no-photo fallback.
+  const storyHero = !!ownVideo || spin.length > 0;
   const turns = spin.length + (videoSrc ? 1 : 0);
   const isVideo = !!videoSrc && slot === spin.length;
   const hero = isVideo ? undefined : spin[slot] ?? withPhoto[0];
@@ -162,13 +165,13 @@ export function PopHome({
   const [discScope, animateDisc] = useAnimate();
   const [plateScope, animatePlate] = useAnimate();
   useEffect(() => {
-    if (turns < 2 || hold || storyAt || !heroInView) return;
+    if (storyHero || turns < 2 || hold || storyAt || !heroInView) return;
     const t = setTimeout(() => {
       setSlot((i) => (i + 1) % turns);
       setSwaps((n) => n + 1);
     }, isVideo ? 7000 : swaps === 0 ? 5200 : 4200);
     return () => clearTimeout(t);
-  }, [turns, hold, storyAt, heroInView, swaps, isVideo]);
+  }, [storyHero, turns, hold, storyAt, heroInView, swaps, isVideo]);
   const openStory = () => {
     const r = (plateScope.current as HTMLElement | null)?.getBoundingClientRect();
     setStoryAt(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 });
@@ -202,7 +205,7 @@ export function PopHome({
       {/* 1 · Hero: one focal point - the best seller on a brand-colour disc.
           Entrance runs in order: disc grows, dish drops onto it, headline
           words rise, buttons, then the price sticker pops. */}
-      {ownVideo ? (
+      {storyHero ? (
         <PopStoryHero
           video={ownVideo}
           dishes={spin}
@@ -404,7 +407,13 @@ export function PopHome({
         </div>
       </section>
       )}
-      {ownVideo && sub && <p className="mx-auto mt-5 max-w-6xl px-5 text-lg leading-relaxed text-[var(--pop-muted)]">{sub}</p>}
+      {storyHero && !ownVideo && (
+        <p className="mx-auto mt-5 flex max-w-6xl items-center gap-2 px-5 text-sm font-semibold">
+          <span className="h-2 w-2 rounded-full" style={{ background: BRAND }} />
+          {todayHours(hours)} · Pickup &amp; delivery
+        </p>
+      )}
+      {storyHero && sub && <p className={`mx-auto max-w-6xl px-5 text-lg leading-relaxed text-[var(--pop-muted)] ${ownVideo ? "mt-5" : "mt-2"}`}>{sub}</p>}
 
       <AnimatePresence>
         {storyAt && videoSrc && (
@@ -732,14 +741,14 @@ function PopStory({ src, at, startAt, sample, name, line, ctaLabel, onClose }: {
   );
 }
 
-// Story hero (used when the site has its OWN kitchen video): the whole top of
-// the page is one big card that plays like an Instagram story. Their clip plays
-// first (muted, no tap needed), then their top dishes, with story bars on top
+// Story hero: the whole top of the page is one big card that plays like an
+// Instagram story. Their own kitchen clip plays first when they have one (muted,
+// no tap needed), then their top dishes, with story bars on top
 // and the headline + Order button sitting on the footage. Tap the left third to
 // go back, the rest to skip; the expand button opens the clip full screen with
 // sound. Pauses while scrolled out of view; reduce-motion = no zoom drift.
 function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpand, videoRef }: {
-  video: string;
+  video: string | null;
   dishes: P[];
   headline: string;
   label: string;
@@ -749,7 +758,7 @@ function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpan
   videoRef: React.RefObject<HTMLVideoElement | null>;
 }) {
   const reduce = useReducedMotion();
-  const items = [{ kind: "video" as const }, ...dishes.map((d) => ({ kind: "dish" as const, d }))];
+  const items = [...(video ? [{ kind: "video" as const }] : []), ...dishes.map((d) => ({ kind: "dish" as const, d }))];
   const [i, setI] = useState(0);
   const [muted, setMuted] = useState(true);
   const [p, setP] = useState(0); // progress of the current turn, 0..1
@@ -810,11 +819,11 @@ function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpan
       <div
         ref={cardRef}
         className="relative h-[min(76svh,600px)] overflow-hidden rounded-[32px] md:h-[min(78vh,640px)] md:rounded-[40px]"
-        style={{ background: BRAND }}
+        style={{ background: video ? BRAND : FIXED_INK }}
       >
         {/* the turns */}
         <div className="absolute inset-0">
-          <motion.div
+          {video && <motion.div
             className="absolute inset-0"
             initial={false}
             animate={{ opacity: cur.kind === "video" ? 1 : 0 }}
@@ -829,7 +838,7 @@ function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpan
               className="h-full w-full object-cover"
               style={reduce ? undefined : { transform: `scale(${1.06 - 0.06 * (cur.kind === "video" ? p : 1)})` }}
             />
-          </motion.div>
+          </motion.div>}
           <AnimatePresence initial={false}>
             {cur.kind === "dish" && cur.d.image && (
               <motion.div
@@ -840,7 +849,7 @@ function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpan
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
               >
-                <Image src={cur.d.image} alt={cur.d.name} fill sizes="(max-width:768px) 100vw, 1150px" className="object-cover" />
+                <Image src={cur.d.image} alt={cur.d.name} fill sizes="(max-width:768px) 100vw, 1150px" className="object-cover" priority={!video && i === 0} />
               </motion.div>
             )}
           </AnimatePresence>
@@ -852,8 +861,8 @@ function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpan
 
         {/* story bars */}
         <div className="absolute inset-x-4 top-3.5 z-[2] flex gap-1.5 md:inset-x-6 md:top-5">
-          {items.map((_, k) => (
-            <button key={k} type="button" onClick={() => go(k)} aria-label={k === 0 ? "Show our kitchen video" : `Show ${(items[k] as { d: P }).d.name.trim()}`} className="h-3 flex-1 py-[5px]">
+          {items.map((it, k) => (
+            <button key={k} type="button" onClick={() => go(k)} aria-label={it.kind === "video" ? "Show our kitchen video" : `Show ${it.d.name.trim()}`} className="h-3 flex-1 py-[5px]">
               <span className="block h-[3px] overflow-hidden rounded-full bg-white/35">
                 <span className="block h-full rounded-full bg-white" style={{ width: k < i ? "100%" : k === i ? `${p * 100}%` : "0%" }} />
               </span>
@@ -903,14 +912,13 @@ function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpan
           <AnimatePresence mode="wait">
             <motion.p
               key={cur.kind === "video" ? "v" : cur.d.id}
-              className="text-xs font-semibold uppercase tracking-[0.08em]"
-              style={{ color: BRAND }}
+              className="text-xs font-semibold uppercase tracking-[0.08em] text-white [text-shadow:0_1px_8px_rgba(0,0,0,.6)]"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.25 }}
             >
-              {cur.kind === "video" ? label : `★ ${["Best seller", "Fan favourite", "Must try"][i - 1] ?? "Best seller"} · ${cur.d.name.trim()}`}
+              {cur.kind === "video" ? label : `★ ${["Best seller", "Fan favourite", "Must try"][video ? i - 1 : i] ?? "Best seller"} · ${cur.d.name.trim()}`}
             </motion.p>
           </AnimatePresence>
           <h1 className="mt-2 max-w-[16ch] font-display text-[clamp(2.1rem,6vw,4.4rem)] font-semibold leading-[1.02] tracking-[-0.03em]">

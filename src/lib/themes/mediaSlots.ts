@@ -66,7 +66,7 @@ export const THEME_MEDIA: Record<ThemeSlug, { slots: MediaSlot[]; words: ThemeWo
       {
         key: "pop_video",
         label: "Kitchen video (optional)",
-        where: "Becomes the last turn of the hero plate: it plays in the plate, and a tap opens it full screen with an Order button. Leave empty and the plate just turns through your dishes.",
+        where: "Plays first in the big story card at the top of your home page, then your top dishes follow. Leave empty and the card goes straight to your dishes.",
         tip: "10-20 seconds, filmed upright on your phone, close-up of food on the grill or being made. A clip from your Instagram reels works great. Under 50 MB.",
         kind: "video",
       },
