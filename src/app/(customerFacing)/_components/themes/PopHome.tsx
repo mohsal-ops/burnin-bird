@@ -839,20 +839,20 @@ function PopStoryHero({ video, dishes, headline, label, ctaLabel, place, onExpan
               style={reduce ? undefined : { transform: `scale(${1.06 - 0.06 * (cur.kind === "video" ? p : 1)})` }}
             />
           </motion.div>}
-          <AnimatePresence initial={false}>
-            {cur.kind === "dish" && cur.d.image && (
+          {/* every dish stays mounted, so the next photo is loaded before its turn */}
+          {items.map((it, k) =>
+            it.kind === "dish" && it.d.image ? (
               <motion.div
-                key={cur.d.id}
+                key={it.d.id}
                 className="absolute inset-0"
-                initial={{ opacity: 0, scale: reduce ? 1 : 1.08 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
+                initial={false}
+                animate={{ opacity: k === i ? 1 : 0, scale: k === i || reduce ? 1 : 1.08 }}
                 transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
               >
-                <Image src={cur.d.image} alt={cur.d.name} fill sizes="(max-width:768px) 100vw, 1150px" className="object-cover" priority={!video && i === 0} />
+                <Image src={it.d.image} alt={it.d.name} fill sizes="(max-width:768px) 100vw, 1150px" className="object-cover" priority={!video && k === 0} />
               </motion.div>
-            )}
-          </AnimatePresence>
+            ) : null,
+          )}
         </div>
         <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 42%, rgba(0,0,0,.84) 100%)" }} />
 
